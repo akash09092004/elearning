@@ -4,8 +4,16 @@ import jwt from "jsonwebtoken";
 import sendMail, { sendForgotMail } from "../middlewares/sendMail.js";
 import TryCatch from "../middlewares/TryCatch.js";
 
+const ACTIVATION_SECRET = process.env.ACTIVATION_SECRET || process.env.SECRET_KEY || "dev_activation_secret";
+const JWT_SECRET = process.env.JWT_SECRET || process.env.SECRET_KEY || "dev_jwt_secret";
+const FORGOT_SECRET = process.env.FORGOT_SECRET || process.env.SECRET_KEY || JWT_SECRET;
+
 export const register = TryCatch(async (req, res) => {
   const { email, name, password } = req.body;
+
+  if (!name || !email || !password) {
+    return res.status(400).json({ message: "Name, email and password are required." });
+  }
 
   let user = await User.findOne({ email });
 
@@ -29,7 +37,7 @@ export const register = TryCatch(async (req, res) => {
       user,
       otp,
     },
-    process.env.ACTIVATION_SECRET,
+    ACTIVATION_SECRET,
     {
       expiresIn: "5m",
     }
@@ -46,16 +54,10 @@ export const register = TryCatch(async (req, res) => {
   try {
     await sendMail(email, "E learning", data);
   } catch (error) {
-    const isProduction = process.env.NODE_ENV === "production";
-
-    if (isProduction) {
-      throw error;
-    }
-
-    message = "Email service failed, so a development OTP was generated.";
+    message = "Email service failed. Use the development OTP shown below.";
     responseBody.devOtp = otp;
     responseBody.mailError = error.message;
-    console.log("Development OTP:", otp);
+    console.log("OTP fallback due to email error:", otp);
     console.log("Mail error:", error.message);
   }
 
@@ -69,7 +71,14 @@ export const register = TryCatch(async (req, res) => {
 export const verifyUser = TryCatch(async (req, res) => {
   const { otp, activationToken } = req.body;
 
-  const verify = jwt.verify(activationToken, process.env.ACTIVATION_SECRET);
+  let verify;
+  try {
+    verify = jwt.verify(activationToken, ACTIVATION_SECRET);
+  } catch (error) {
+    return res.status(400).json({
+      message: "Invalid or expired activation token.",
+    });
+  }
 
   if (!verify)
     return res.status(400).json({
@@ -94,6 +103,12 @@ export const verifyUser = TryCatch(async (req, res) => {
 
 export const loginUser = TryCatch(async (req, res) => {
   const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({
+      message: "Email and password are required.",
+    });
+  }
 
   const user = await User.findOne({ email });
 
@@ -136,7 +151,7 @@ export const forgotPassword = TryCatch(async (req, res) => {
       message: "No User with this email",
     });
 
-  const token = jwt.sign({ email }, process.env.FORGOT_SECRET || process.env.SECRET_KEY || process.env.JWT_SECRET);
+  const token = jwt.sign({ email }, FORGOT_SECRET);
 
   const data = { email, token };
 
@@ -152,7 +167,14 @@ export const forgotPassword = TryCatch(async (req, res) => {
 });
 
 export const resetPassword = TryCatch(async (req, res) => {
-  const decodedData = jwt.verify(req.query.token, process.env.FORGOT_SECRET || process.env.SECRET_KEY || process.env.JWT_SECRET);
+  let decodedData;
+  try {
+    decodedData = jwt.verify(req.query.token, FORGOT_SECRET);
+  } catch (error) {
+    return res.status(400).json({
+      message: "Invalid or expired reset token.",
+    });
+  }
 
   const user = await User.findOne({ email: decodedData.email });
 
