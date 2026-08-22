@@ -17,11 +17,11 @@ const schema = new mongoose.Schema(
     },
     role: {
       type: String,
-      default: "admin",
+      default: "user",
     },
     mainrole: {
       type: String,
-      default: "admin",
+      default: "user",
     },
     subscription: [
       {

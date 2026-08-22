@@ -15,10 +15,9 @@ const hasAdminAccess = (user) => {
 
 const AdminUsers = ({ user }) => {
   const navigate = useNavigate();
-
-  if (user && !hasAdminAccess(user)) return navigate("/");
-
   const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [workingUserId, setWorkingUserId] = useState(null);
 
   async function fetchUsers() {
     try {
@@ -26,20 +25,28 @@ const AdminUsers = ({ user }) => {
         headers: {
           token: localStorage.getItem("token"),
         },
+        timeout: 15000,
       });
 
       setUsers(data.users);
     } catch (error) {
-      console.log(error);
+      toast.error(error.response?.data?.message || "Users load nahi ho sake");
+    } finally {
+      setLoading(false);
     }
   }
 
   useEffect(() => {
+    if (!hasAdminAccess(user)) {
+      navigate("/", { replace: true });
+      return;
+    }
     fetchUsers();
-  }, []);
+  }, [user, navigate]);
 
   const updateRole = async (id) => {
     if (confirm("are you sure you want to update this user role")) {
+      setWorkingUserId(id);
       try {
         const { data } = await axios.put(
           `${server}/api/user/${id}`,
@@ -54,13 +61,16 @@ const AdminUsers = ({ user }) => {
         toast.success(data.message);
         fetchUsers();
       } catch (error) {
-        toast.error(error.response.data.message);
+        toast.error(error.response?.data?.message || "Role update nahi ho saka");
+      } finally {
+        setWorkingUserId(null);
       }
     }
   };
 
   const deleteUserHandler = async (id) => {
     if (confirm("Are you sure you want to delete this user?")) {
+      setWorkingUserId(id);
       try {
         const { data } = await axios.delete(
           `${server}/api/user/${id}`,
@@ -74,57 +84,57 @@ const AdminUsers = ({ user }) => {
         toast.success(data.message);
         fetchUsers();
       } catch (error) {
-        toast.error(error.response.data.message);
+        toast.error(error.response?.data?.message || "User delete nahi ho saka");
+      } finally {
+        setWorkingUserId(null);
       }
     }
   };
 
-  console.log(users);
   return (
     <Layout>
       <div className="users">
-        <h1>All Users</h1>
-        <table border={"black"}>
-          <thead>
-            <tr>
-              <td>#</td>
-              <td>name</td>
-              <td>email</td>
-              <td>role</td>
-              <td>update role</td>
-              <td>delete</td>
-            </tr>
-          </thead>
+        <div className="users-heading">
+          <div>
+            <h1>All Users</h1>
+            <p>Manage user access and accounts</p>
+          </div>
+          <span className="users-count">{users.length} users</span>
+        </div>
 
-          {users &&
-            users.map((e, i) => (
-              <tbody>
+        <div className="users-table-wrap">
+          {loading ? (
+            <div className="users-state">Loading users...</div>
+          ) : users.length === 0 ? (
+            <div className="users-state">No users found.</div>
+          ) : (
+            <table className="users-table">
+              <thead>
                 <tr>
-                  <td>{i + 1}</td>
-                  <td>{e.name}</td>
-                  <td>{e.email}</td>
-                  <td>{e.role}</td>
-                  <td>
-                    <button
-                      onClick={() => updateRole(e._id)}
-                      className="common-btn"
-                    >
-                      Update Role
-                    </button>
-                  </td>
-                  <td>
-                    <button
-                      onClick={() => deleteUserHandler(e._id)}
-                      className="common-btn"
-                      style={{ background: "red" }}
-                    >
-                      Delete
-                    </button>
-                  </td>
+                  <th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
                 </tr>
+              </thead>
+              <tbody>
+                {users.map((account, index) => (
+                  <tr key={account._id}>
+                    <td data-label="#">{index + 1}</td>
+                    <td data-label="Name" className="user-name">{account.name}</td>
+                    <td data-label="Email">{account.email}</td>
+                    <td data-label="Role"><span className={`role-badge role-${account.role}`}>{account.role}</span></td>
+                    <td data-label="Actions">
+                      <div className="user-actions">
+                        <button disabled={workingUserId === account._id} onClick={() => updateRole(account._id)} className="action-btn role-btn">
+                          {account.role === "admin" ? "Make User" : "Make Admin"}
+                        </button>
+                        <button disabled={workingUserId === account._id} onClick={() => deleteUserHandler(account._id)} className="action-btn delete-btn">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
-            ))}
-        </table>
+            </table>
+          )}
+        </div>
       </div>
     </Layout>
   );

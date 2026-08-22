@@ -4,6 +4,15 @@ import { server } from "../main";
 import toast, { Toaster } from "react-hot-toast";
 
 const UserContext = createContext();
+const REQUEST_TIMEOUT = 15000;
+
+const getErrorMessage = (error) => {
+  if (error.code === "ECONNABORTED") {
+    return "Server is taking too long. Please make sure the backend is running and try again.";
+  }
+
+  return error.response?.data?.message || "Unable to connect to the server. Please try again.";
+};
 
 export const UserContextProvider = ({ children }) => {
   const [user, setUser] = useState([]);
@@ -17,19 +26,19 @@ export const UserContextProvider = ({ children }) => {
       const { data } = await axios.post(`${server}/api/user/login`, {
         email,
         password,
-      });
+      }, { timeout: REQUEST_TIMEOUT });
 
       toast.success(data.message);
       localStorage.setItem("token", data.token);
       setUser(data.user);
       setIsAuth(true);
-      setBtnLoading(false);
       navigate("/account");
-      fetchMyCourse();
+      void fetchMyCourse();
     } catch (error) {
-      setBtnLoading(false);
       setIsAuth(false);
-      toast.error(error.response.data.message);
+      toast.error(getErrorMessage(error));
+    } finally {
+      setBtnLoading(false);
     }
   }
 
@@ -40,7 +49,7 @@ export const UserContextProvider = ({ children }) => {
         name,
         email,
         password,
-      });
+      }, { timeout: REQUEST_TIMEOUT });
 
       toast.success(data.message);
       localStorage.setItem("activationToken", data.activationToken);
@@ -52,11 +61,11 @@ export const UserContextProvider = ({ children }) => {
         localStorage.removeItem("devOtp");
       }
 
-      setBtnLoading(false);
       navigate("/verify");
     } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
       setBtnLoading(false);
-      toast.error(error.response.data.message);
     }
   }
 
@@ -67,14 +76,14 @@ export const UserContextProvider = ({ children }) => {
       const { data } = await axios.post(`${server}/api/user/verify`, {
         otp,
         activationToken,
-      });
+      }, { timeout: REQUEST_TIMEOUT });
 
       toast.success(data.message);
       navigate("/login");
       localStorage.clear();
-      setBtnLoading(false);
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(getErrorMessage(error));
+    } finally {
       setBtnLoading(false);
     }
   }

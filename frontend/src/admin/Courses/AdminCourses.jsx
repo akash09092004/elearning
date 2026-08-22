@@ -7,6 +7,7 @@ import "./admincourses.css";
 import toast from "react-hot-toast";
 import axios from "axios";
 import { server } from "../../main";
+import { FaBookOpen, FaCloudUploadAlt, FaPlus } from "react-icons/fa";
 
 const categories = [
   "HTML",
@@ -40,6 +41,7 @@ const AdminCourses = ({ user }) => {
 
   const changeImageHandler = (e) => {
     const file = e.target.files[0];
+    if (!file) return;
     const reader = new FileReader();
 
     reader.readAsDataURL(file);
@@ -71,10 +73,10 @@ const AdminCourses = ({ user }) => {
         headers: {
           token: localStorage.getItem("token"),
         },
+        timeout: 20000,
       });
 
       toast.success(data.message);
-      setBtnLoading(false);
       await fetchCourses();
       setImage("");
       setTitle("");
@@ -85,7 +87,9 @@ const AdminCourses = ({ user }) => {
       setPrice("");
       setCategory("");
     } catch (error) {
-      toast.error(error.response.data.message);
+      toast.error(error.response?.data?.message || "Course add nahi ho saka");
+    } finally {
+      setBtnLoading(false);
     }
   };
 
@@ -93,14 +97,17 @@ const AdminCourses = ({ user }) => {
     <Layout>
       <div className="admin-courses">
         <div className="left">
-          <h1>All Courses</h1>
+          <div className="courses-heading">
+            <div><span>COURSE LIBRARY</span><h1>All Courses</h1><p>Create and manage your learning content.</p></div>
+            <strong>{courses?.length || 0} courses</strong>
+          </div>
           <div className="dashboard-content">
             {courses && courses.length > 0 ? (
               courses.map((e) => {
                 return <CourseCard key={e._id} course={e} />;
               })
             ) : (
-              <p>No Courses Yet</p>
+              <div className="empty-courses"><FaBookOpen /><h3>No courses yet</h3><p>Create your first course using the form.</p></div>
             )}
           </div>
         </div>
@@ -108,43 +115,61 @@ const AdminCourses = ({ user }) => {
         <div className="right">
           <div className="add-course">
             <div className="course-form">
-              <h2>Add Course</h2>
+              <div className="form-heading"><span><FaPlus /></span><div><h2>Add Course</h2><p>Publish a new learning experience</p></div></div>
               <form onSubmit={submitHandler}>
-                <label htmlFor="text">Title</label>
+                <label htmlFor="course-title">Course title</label>
                 <input
+                  id="course-title"
                   type="text"
+                  placeholder="e.g. React for Beginners"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
                 />
 
-                <label htmlFor="text">Description</label>
-                <input
-                  type="text"
+                <label htmlFor="course-description">Description</label>
+                <textarea
+                  id="course-description"
+                  placeholder="What will students learn?"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   required
                 />
 
-                <label htmlFor="text">Price</label>
+                <div className="form-row"><div>
+                <label htmlFor="course-price">Price (₹)</label>
                 <input
+                  id="course-price"
                   type="number"
+                  min="0"
+                  placeholder="999"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   required
                 />
 
-                <label htmlFor="text">createdBy</label>
+                </div><div>
+                <label htmlFor="course-duration">Duration (weeks)</label>
                 <input
-                  type="text"
-                  value={createdBy}
-                  onChange={(e) => setCreatedBy(e.target.value)}
+                  id="course-duration"
+                  type="number"
+                  min="1"
+                  placeholder="8"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
                   required
                 />
+                </div></div>
 
+                <label htmlFor="course-author">Instructor</label>
+                <input id="course-author" type="text" placeholder="Instructor name" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} required />
+
+                <label htmlFor="course-category">Category</label>
                 <select
+                  id="course-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
+                  required
                 >
                   <option value={""}>Select Category</option>
                   {categories.map((e) => (
@@ -154,23 +179,17 @@ const AdminCourses = ({ user }) => {
                   ))}
                 </select>
 
-                <label htmlFor="text">Duration</label>
-                <input
-                  type="number"
-                  value={duration}
-                  onChange={(e) => setDuration(e.target.value)}
-                  required
-                />
-
-                <input type="file" required onChange={changeImageHandler} />
-                {imagePrev && <img src={imagePrev} alt="" width={300} />}
+                <label className="upload-box" htmlFor="course-image">
+                  {imagePrev ? <img src={imagePrev} alt="Course preview" /> : <><FaCloudUploadAlt /><strong>Upload cover image</strong><small>PNG or JPG recommended</small></>}
+                </label>
+                <input id="course-image" className="file-input" type="file" accept="image/*" required onChange={changeImageHandler} />
 
                 <button
                   type="submit"
                   disabled={btnLoading}
                   className="common-btn"
                 >
-                  {btnLoading ? "Please Wait..." : "Add"}
+                  <FaPlus /> {btnLoading ? "Creating..." : "Create Course"}
                 </button>
               </form>
             </div>

@@ -16,7 +16,7 @@ const hasAdminAccess = (user) => {
 };
 
 const Account = ({ user }) => {
-  const { setIsAuth, setUser, fetchUser } = UserData();
+  const { setIsAuth, setUser } = UserData();
 
   const navigate = useNavigate();
 
@@ -35,6 +35,7 @@ const Account = ({ user }) => {
         headers: {
           token: localStorage.getItem("token"),
         },
+        timeout: 15000,
       });
       
       const freshUser = data.user;
@@ -47,7 +48,11 @@ const Account = ({ user }) => {
       }
     } catch (error) {
       console.error(error);
-      toast.error("Error checking admin status");
+      const message = error.response?.data?.message ||
+        (error.code === "ECONNABORTED"
+          ? "Server is taking too long"
+          : "Unable to connect to the server");
+      toast.error(message);
     }
   };
   return (

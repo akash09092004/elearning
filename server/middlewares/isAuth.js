@@ -1,6 +1,8 @@
 import jwt from "jsonwebtoken";
 import { User } from "../models/User.js";
 
+const JWT_SECRET = process.env.JWT_SECRET || process.env.SECRET_KEY || "dev_jwt_secret";
+
 const hasAdminAccess = (user) => {
   const role = user?.role?.toLowerCase();
   const mainrole = user?.mainrole?.toLowerCase();
@@ -17,7 +19,7 @@ export const isAuth = async (req, res, next) => {
         message: "Please Login",
       });
 
-    const decodedData = jwt.verify(token, process.env.JWT_SECRET);
+    const decodedData = jwt.verify(token, JWT_SECRET);
 
     const user = await User.findById(decodedData._id);
 

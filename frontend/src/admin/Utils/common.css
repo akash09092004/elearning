@@ -1,9 +1,10 @@
 .sidebar {
-  width: 200px;
+  width: 240px;
+  flex: 0 0 240px;
   height: 100%;
   left: 0;
   color: white;
-  border-right: 1px solid gray;
+  border-right: 1px solid rgba(255,255,255,.1);
 
   @media (max-width: 768px) {
     width: 30px;
@@ -14,22 +15,30 @@
     padding: 0;
 
     li {
-      margin-bottom: 10px;
+      margin: 8px 12px;
       cursor: pointer;
-      padding: 12px;
+      padding: 0;
 
       @media (max-width: 768px) {
         padding: 7px;
       }
 
-      &:hover {
-        background-color: gray;
-      }
-
-      a {
+      a, button {
         display: flex;
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 13px 14px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
         text-decoration: none;
-        counter-reset: blueviolet;
+        color: #a855f7;
+        font: inherit;
+        cursor: pointer;
+        transition: background .2s ease, color .2s ease;
+
+        &:hover, &.active { background: rgba(138,75,175,.2); color: #d8b4fe; }
 
         span {
           margin-left: 15px;
@@ -43,8 +52,20 @@
   }
 }
 
+.sidebar .logout-item { margin-top: 28px; }
+.sidebar .logout-item button:hover { background: rgba(220,38,38,.15); color: #f87171; }
+
+@media (max-width: 768px) {
+  .sidebar { width: 58px; flex-basis: 58px; }
+  .sidebar ul li { margin: 7px; }
+}
+
 .dashboard-admin {
   display: flex;
   min-height: 80vh;
-  margin-top: 20px;
+}
+
+.dashboard-admin > .content {
+  flex: 1;
+  min-width: 0;
 }

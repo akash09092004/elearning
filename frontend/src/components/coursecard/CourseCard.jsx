@@ -25,13 +25,13 @@ const CourseCard = ({ course }) => {
         toast.success(data.message);
         fetchCourses();
       } catch (error) {
-        toast.error(error.response.data.message);
+        toast.error(error.response?.data?.message || "Course delete nahi ho saka");
       }
     }
   };
   return (
     <div className="course-card">
-      <img src={`${server}/${course.image}`} alt="" className="course-image" />
+      <img src={`${server}/${course.image}`} alt={course.title} className="course-image" />
       <h3>{course.title}</h3>
       <p>Instructor- {course.createdBy}</p>
       <p>Duration- {course.duration} weeks</p>
